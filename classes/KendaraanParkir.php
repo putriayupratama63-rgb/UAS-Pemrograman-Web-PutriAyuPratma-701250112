@@ -120,4 +120,21 @@ class KendaraanParkir
 
         return $tarifDasar;
     }
+
+    public function getRingkasanBiaya()
+{
+    $durasi = $this->hitungDurasiJam();
+    $tarifPerJam = $this->getTarifPerJam();
+    $tarifDasar = $durasi * $tarifPerJam;
+    $totalBiaya = $this->hitungTotalBiaya();
+
+    return [
+        'durasi_jam' => $durasi,
+        'tarif_per_jam' => $tarifPerJam,
+        'tarif_dasar' => $tarifDasar,
+        'total_biaya' => $totalBiaya,
+    ];
+}
+
+
 }
