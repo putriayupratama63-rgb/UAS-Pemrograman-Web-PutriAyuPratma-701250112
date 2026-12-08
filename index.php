@@ -12,21 +12,32 @@ $errors = [];
 $suksesMsg = '';
 $dataTerakhir = null;
 
-// Tangani aksi reset data
+// Tangani aksi reset data (baris 15-19)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi']) && $_POST['aksi'] === 'reset') {
     $_SESSION['riwayat_parkir'] = [];
     $suksesMsg = 'Seluruh data parkir berhasil direset.';
 }
 
-// Tangani input data parkir baru
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['aksi']) || $_POST['aksi'] !== 'reset')) {
+// Tangani hapus satu baris transaksi berdasarkan index (baris 21-29)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi']) && $_POST['aksi'] === 'hapus_baris') {
+    $indexHapus = isset($_POST['index_baris']) ? (int) $_POST['index_baris'] : -1;
+    if (isset($_SESSION['riwayat_parkir'][$indexHapus])) {
+        unset($_SESSION['riwayat_parkir'][$indexHapus]);
+        $_SESSION['riwayat_parkir'] = array_values($_SESSION['riwayat_parkir']);
+        $suksesMsg = 'Satu data transaksi parkir berhasil dihapus.';
+    }
+}
+
+// Tangani input data parkir baru (baris 31-72)
+$aksiPost = isset($_POST['aksi']) ? (string) $_POST['aksi'] : '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !in_array($aksiPost, ['reset', 'hapus_baris'], true)) {
     $platInput = isset($_POST['plat_nomor']) ? (string) $_POST['plat_nomor'] : '';
     $layananInput = isset($_POST['layanan']) ? (string) $_POST['layanan'] : 'Reguler';
     $jamMasukInput = isset($_POST['jam_masuk']) ? (string) $_POST['jam_masuk'] : '';
     $jamKeluarInput = isset($_POST['jam_keluar']) ? (string) $_POST['jam_keluar'] : '';
     $isMemberInput = isset($_POST['is_member']);
 
-    // Logika 3 (di sisi kapasitas): Cek apakah kuota parkir masih tersedia
+    // Logika 3 (kapasitas): Cek apakah kuota parkir masih tersedia
     if (count($_SESSION['riwayat_parkir']) >= $kapasitasMaksimal) {
         $errors[] = 'Kapasitas parkir penuh (' . $kapasitasMaksimal . ' mobil). Reset data terlebih dahulu untuk menambah kendaraan baru.';
     } else {
@@ -202,18 +213,19 @@ $sisaSlot = max(0, $kapasitasMaksimal - $jumlahKendaraan);
                                 <th>Durasi</th>
                                 <th>Status</th>
                                 <th>Total Biaya</th>
+                                <th>Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if (empty($_SESSION['riwayat_parkir'])): ?>
                                 <tr>
-                                    <td colspan="8" class="text-center text-muted py-4">
+                                    <td colspan="9" class="text-center text-muted py-4">
                                         Belum ada data kendaraan parkir. Silakan isi form di samping.
                                     </td>
                                 </tr>
                             <?php else: ?>
                                 <?php $no = 1; ?>
-                                <?php foreach ($_SESSION['riwayat_parkir'] as $item): ?>
+                                <?php foreach ($_SESSION['riwayat_parkir'] as $idx => $item): ?>
                                     <tr>
                                         <td><?= $no++; ?></td>
                                         <td><strong><?= htmlspecialchars($item['plat_nomor'], ENT_QUOTES, 'UTF-8'); ?></strong></td>
@@ -231,6 +243,13 @@ $sisaSlot = max(0, $kapasitasMaksimal - $jumlahKendaraan);
                                             <?php endif; ?>
                                         </td>
                                         <td><strong>Rp <?= number_format($item['total_biaya'], 0, ',', '.'); ?></strong></td>
+                                        <td>
+                                            <form method="post" class="d-inline">
+                                                <input type="hidden" name="aksi" value="hapus_baris">
+                                                <input type="hidden" name="index_baris" value="<?= $idx; ?>">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">Hapus</button>
+                                            </form>
+                                        </td>
                                     </tr>
                                 <?php endforeach; ?>
                             <?php endif; ?>
